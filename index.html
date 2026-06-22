@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CYBER ODDS - 紐馬抽選システム</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: radial-gradient(circle at center, #111625 0%, #07090e 100%);
+            color: #cce7ff;
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: rgba(10, 15, 26, 0.85);
+            border: 2px solid #00f3ff;
+            border-radius: 16px;
+            padding: 25px;
+            box-sizing: border-box;
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.3), inset 0 0 20px rgba(0, 243, 255, 0.1);
+            margin: 15px;
+        }
+
+        /* 1. 表題 */
+        h1 {
+            font-size: 1.8rem;
+            margin-top: 0;
+            margin-bottom: 20px;
+            text-align: center;
+            text-shadow: 0 0 10px #00f3ff, 0 0 20px #00f3ff;
+            color: #fff;
+            letter-spacing: 2px;
+        }
+
+        /* 2. 結果表示エリア */
+        .result-card {
+            background: radial-gradient(circle at center, rgba(16, 28, 48, 0.8) 0%, rgba(5, 10, 20, 0.9) 100%);
+            border: 1px dashed #00f3ff;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 25px;
+            min-height: 100px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .result-title {
+            font-size: 0.8rem;
+            color: #39ff14;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .result-display {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        /* 買い目点数表示 */
+        .bet-count-display {
+            font-size: 0.85rem;
+            color: #ff0055;
+            text-shadow: 0 0 8px rgba(255, 0, 85, 0.6);
+            margin-top: 8px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .result-numbers {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .num-badge {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #fff;
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+
+        .num-badge.jiku {
+            background: #ff0055;
+            color: #fff;
+            box-shadow: 0 0 10px #ff0055;
+        }
+
+        .num-badge.hiyo {
+            background: #00f3ff;
+            color: #000;
+            box-shadow: 0 0 10px #00f3ff;
+        }
+
+        .arrow {
+            font-size: 1.3rem;
+            color: #00f3ff;
+        }
+
+        .jiku-separator {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #ff0055;
+            text-shadow: 0 0 8px #ff0055;
+        }
+
+        /* 共通設定フォーム */
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .ticket-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ticket-select-wrap {
+            flex: 1;
+            min-width: 0; /* フレックスアイテムの縮小を許可 */
+        }
+
+        /* マルチチェックボックス */
+        .multi-checkbox-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+            padding: 0 12px;
+            background: rgba(16, 28, 48, 0.4);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #aaccff;
+            transition: all 0.3s ease;
+            height: 46px;
+            box-sizing: border-box;
+            white-space: nowrap;
+        }
+
+        .multi-checkbox-wrap:hover:not(.disabled) {
+            border-color: #ff0055;
+            color: #fff;
+            box-shadow: 0 0 8px rgba(255, 0, 85, 0.3);
+        }
+
+        .multi-checkbox-wrap.disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+            border-color: rgba(255,255,255,0.1);
+            color: #555;
+        }
+
+        .multi-checkbox-wrap input[type="checkbox"] {
+            accent-color: #ff0055;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: #00f3ff;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            background: rgba(16, 28, 48, 0.6);
+            border: 1px solid #00f3ff;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+            outline: none;
+            transition: all 0.3s ease;
+            height: 46px;
+        }
+
+        select:focus {
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+            background: rgba(16, 28, 48, 0.9);
+        }
+
+        /* 軸馬選択（レスポンシブなグリッド配置） */
+        .jiku-container {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            margin-top: 5px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .jiku-btn {
+            background: transparent;
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            border-radius: 6px;
+            color: #aaccff;
+            padding: 10px 0;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .jiku-btn:hover {
+            border-color: #00f3ff;
+            color: #fff;
+            background: rgba(0, 243, 255, 0.1);
+        }
+
+        .jiku-btn.selected {
+            background: #ff0055;
+            border-color: #ff0055;
+            color: #fff;
+            box-shadow: 0 0 12px rgba(255, 0, 85, 0.6);
+        }
+
+        .jiku-btn:disabled {
+            opacity: 0.2;
+            cursor: not-allowed;
+            border-color: rgba(255,255,255,0.1);
+        }
+
+        /* 抽選ボタン */
+        .action-area {
+            text-align: center;
+            margin: 25px 0 5px 0;
+        }
+
+        #lottery-button {
+            padding: 14px 0;
+            font-size: 1.3rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #ff0055 0%, #990033 100%);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 0, 85, 0.5);
+            letter-spacing: 2px;
+            transition: all 0.2s ease;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        #lottery-button:hover {
+            box-shadow: 0 0 25px rgba(255, 0, 85, 0.8);
+            transform: scale(1.01);
+        }
+
+        #lottery-button:disabled {
+            background: #222;
+            box-shadow: none;
+            transform: none;
+            cursor: not-allowed;
+            color: #555;
+            border: 1px solid #333;
+        }
+
+        /* モバイル向け最適化ブレイクポイント */
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+                margin: 8px;
+                border-radius: 12px;
+            }
+            h1 {
+                font-size: 1.5rem;
+                margin-bottom: 15px;
+            }
+            .jiku-container {
+                grid-template-columns: repeat(5, 1fr); /* スマホで見やすい5列配置 */
+                gap: 5px;
+            }
+            .ticket-row {
+                flex-direction: row; /* 横並びを維持しつつ潰れないように調整 */
+                align-items: center;
+            }
+            .num-badge {
+                width: 36px;
+                height: 36px;
+                font-size: 1.1rem;
+            }
+            .result-display {
+                font-size: 1.4rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .jiku-container {
+                grid-template-columns: repeat(4, 1fr); /* 極端に画面が狭いスマホ向け */
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>ODDS SHUFFLER</h1>
+
+    <div class="result-card">
+        <div class="result-title" id="result-status">SYSTEM READY</div>
+        <div class="result-display" id="result-output">条件を設定してください</div>
+        <div class="bet-count-display" id="bet-count-output"></div>
+    </div>
+
+    <div class="form-group">
+        <label for="horse-count">MAX頭数設定 (SELECT HORSES)</label>
+        <select id="horse-count">
+            </select>
+    </div>
+
+    <div class="form-group">
+        <label for="ticket-type">券種 (TICKET TYPE)</label>
+        <div class="ticket-row">
+            <div class="ticket-select-wrap">
+                <select id="ticket-type">
+                    <option value="uren" data-jiku="1" data-multi="false">馬連 / ワイド (軸1頭)</option>
+                    <option value="utan" data-jiku="1" data-multi="true">馬単 (軸1頭ながし)</option>
+                    <option value="trio1" data-jiku="1" data-multi="false">3連複 (軸1頭ながし)</option>
+                    <option value="trio2" data-jiku="2" data-multi="false">3連複 (軸2頭ながし★)</option>
+                    <option value="tan1" data-jiku="1" data-multi="true">3連単 (軸1頭 1着固定)</option>
+                    <option value="tan2" data-jiku="2" data-multi="true">3連単 (軸2頭 1,2着固定★)</option>
+                </select>
+            </div>
+            <label class="multi-checkbox-wrap" id="multi-wrap">
+                <input type="checkbox" id="multi-checkbox">
+                <span>マルチ</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="draw-count">ランダム抽選する頭数（紐数）</label>
+        <select id="draw-count">
+            </select>
+    </div>
+
+    <div class="form-group">
+        <label id="jiku-label">軸馬選択</label>
+        <div class="jiku-container" id="jiku-buttons-box">
+            </div>
+    </div>
+
+    <div class="action-area">
+        <button id="lottery-button" disabled>GENERATE ODDS</button>
+    </div>
+</div>
+
+<script>
+    const horseCountSelect = document.getElementById('horse-count');
+    const ticketTypeSelect = document.getElementById('ticket-type');
+    const drawCountSelect = document.getElementById('draw-count');
+    const multiCheckbox = document.getElementById('multi-checkbox');
+    const multiWrap = document.getElementById('multi-wrap');
+    const jikuButtonsBox = document.getElementById('jiku-buttons-box');
+    const jikuLabel = document.getElementById('jiku-label');
+    const lotteryButton = document.getElementById('lottery-button');
+    const resultStatus = document.getElementById('result-status');
+    const resultOutput = document.getElementById('result-output');
+    const betCountOutput = document.getElementById('bet-count-output');
+
+    let selectedJiku = [];
+
+    function initHorseCountSelect() {
+        horseCountSelect.innerHTML = '';
+        for (let i = 6; i <= 18; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = `${i}頭立て`;
+            if (i === 18) opt.selected = true;
+            horseCountSelect.appendChild(opt);
+        }
+    }
+
+    function getRequiredJikuCount() {
+        const selectedOption = ticketTypeSelect.options[ticketTypeSelect.selectedIndex];
+        return parseInt(selectedOption.getAttribute('data-jiku'), 10);
+    }
+
+    function updateMultiCheckboxState() {
+        const selectedOption = ticketTypeSelect.options[ticketTypeSelect.selectedIndex];
+        const isMultiAvail = selectedOption.getAttribute('data-multi') === 'true';
+
+        if (isMultiAvail) {
+            multiWrap.classList.remove('disabled');
+            multiCheckbox.disabled = false;
+        } else {
+            multiWrap.classList.add('disabled');
+            multiCheckbox.disabled = true;
+            multiCheckbox.checked = false;
+        }
+    }
+
+    function updateDrawCountSelect() {
+        const totalHorses = parseInt(horseCountSelect.value, 10);
+        const reqJiku = getRequiredJikuCount();
+        const maxHiyo = totalHorses - reqJiku; 
+
+        const currentValue = parseInt(drawCountSelect.value, 10) || 3;
+
+        drawCountSelect.innerHTML = '';
+        for (let i = 1; i <= maxHiyo; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = i === maxHiyo ? `${i}頭（残り全頭）` : `${i}頭`;
+            if (i === currentValue || (i === 3 && !currentValue)) opt.selected = true;
+            if (currentValue > maxHiyo && i === maxHiyo) opt.selected = true;
+            drawCountSelect.appendChild(opt);
+        }
+    }
+
+    function generateHorseButtons() {
+        jikuButtonsBox.innerHTML = '';
+        selectedJiku = [];
+        const totalHorses = parseInt(horseCountSelect.value, 10);
+        
+        for (let i = 1; i <= totalHorses; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'jiku-btn';
+            btn.textContent = i;
+            btn.addEventListener('click', () => toggleJiku(i, btn));
+            jikuButtonsBox.appendChild(btn);
+        }
+        updateDrawCountSelect();
+        updateRuleUI();
+    }
+
+    function updateRuleUI() {
+        const reqJiku = getRequiredJikuCount();
+        jikuLabel.textContent = `軸馬選択 (※設定: 【${reqJiku}頭】選択)`;
+
+        if (selectedJiku.length > reqJiku) {
+            selectedJiku = [];
+            document.querySelectorAll('.jiku-btn').forEach(b => b.classList.remove('selected'));
+        }
+        updateMultiCheckboxState();
+        checkReady();
+    }
+
+    function toggleJiku(horseNum, buttonElement) {
+        const reqJiku = getRequiredJikuCount();
+        
+        if (selectedJiku.includes(horseNum)) {
+            selectedJiku = selectedJiku.filter(num => num !== horseNum);
+            buttonElement.classList.remove('selected');
+        } else {
+            if (selectedJiku.length < reqJiku) {
+                selectedJiku.push(horseNum);
+                buttonElement.classList.add('selected');
+            } else if (reqJiku === 1) {
+                document.querySelectorAll('.jiku-btn').forEach(b => b.classList.remove('selected'));
+                selectedJiku = [horseNum];
+                buttonElement.classList.add('selected');
+            }
+        }
+        checkReady();
+    }
+
+    function nCr(n, r) {
+        if (r < 0 || r > n) return 0;
+        if (r === 0 || r === n) return 1;
+        if (r > n / 2) r = n - r;
+        let num = 1, den = 1;
+        for (let i = 1; i <= r; i++) {
+            num *= (n - i + 1);
+            den *= i;
+        }
+        return num / den;
+    }
+
+    function calculateBetCount(hiyoCount) {
+        const ticketType = ticketTypeSelect.value;
+        const reqJiku = getRequiredJikuCount();
+        const isMulti = multiCheckbox.checked;
+
+        if (selectedJiku.length !== reqJiku) return 0;
+
+        switch (ticketType) {
+            case 'uren': return hiyoCount; 
+            case 'utan': return isMulti ? (hiyoCount * 2) : hiyoCount; 
+            case 'trio1': return nCr(hiyoCount, 2);
+            case 'trio2': return hiyoCount;
+            case 'tan1': return isMulti ? (nCr(hiyoCount, 2) * 6) : (hiyoCount * (hiyoCount - 1));
+            case 'tan2': return isMulti ? (hiyoCount * 6) : hiyoCount;
+            default: return 0;
+        }
+    }
+
+    function checkReady() {
+        const reqJiku = getRequiredJikuCount();
+        if (selectedJiku.length === reqJiku) {
+            lotteryButton.disabled = false;
+            resultOutput.textContent = "READY TO SHUFFLE";
+            
+            const currentDrawCount = parseInt(drawCountSelect.value, 10);
+            const dots = calculateBetCount(currentDrawCount);
+            const multiText = multiCheckbox.checked ? " [マルチ] " : "";
+            betCountOutput.textContent = `[ 計算買い目:${multiText} ${dots} 点 ]`;
+        } else {
+            lotteryButton.disabled = true;
+            resultOutput.textContent = `軸馬をあと ${reqJiku - selectedJiku.length} 頭選択`;
+            betCountOutput.textContent = '';
+        }
+    }
+
+    lotteryButton.addEventListener('click', () => {
+        lotteryButton.disabled = true;
+        horseCountSelect.disabled = true;
+        ticketTypeSelect.disabled = true;
+        drawCountSelect.disabled = true;
+        multiCheckbox.disabled = true;
+        document.querySelectorAll('.jiku-btn').forEach(b => b.disabled = true);
+
+        const totalHorses = parseInt(horseCountSelect.value, 10);
+        const drawCount = parseInt(drawCountSelect.value, 10); 
+        
+        let pool = [];
+        for (let i = 1; i <= totalHorses; i++) {
+            if (!selectedJiku.includes(i)) {
+                pool.push(i);
+            }
+        }
+
+        let shuffleCount = 0;
+        resultStatus.textContent = "SHUFFLING POOL...";
+        resultStatus.style.color = "#ff0055";
+
+        const interval = setInterval(() => {
+            let dummyHiyo = [...pool].sort(() => Math.random() - 0.5).slice(0, drawCount);
+            displayResults(selectedJiku, dummyHiyo, false);
+            
+            shuffleCount++;
+            if (shuffleCount > 15) { 
+                clearInterval(interval);
+                
+                let finalHiyo = [...pool].sort(() => Math.random() - 0.5).slice(0, drawCount);
+                finalHiyo.sort((a, b) => a - b); 
+
+                displayResults(selectedJiku, finalHiyo, true);
+                
+                resultStatus.textContent = "GENERATION COMPLETE";
+                resultStatus.style.color = "#39ff14";
+                
+                lotteryButton.disabled = false;
+                horseCountSelect.disabled = false;
+                ticketTypeSelect.disabled = false;
+                drawCountSelect.disabled = false;
+                updateMultiCheckboxState();
+                document.querySelectorAll('.jiku-btn').forEach(b => b.disabled = false);
+            }
+        }, 80);
+    });
+
+    function displayResults(jikuArr, hiyoArr, isFinal) {
+        resultOutput.innerHTML = '';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'result-numbers';
+
+        if (jikuArr.length === 2) {
+            const badge1 = document.createElement('div');
+            badge1.className = 'num-badge jiku';
+            badge1.textContent = jikuArr[0];
+            wrapper.appendChild(badge1);
+
+            const hyphen = document.createElement('div');
+            hyphen.className = 'jiku-separator';
+            hyphen.textContent = '-';
+            wrapper.appendChild(hyphen);
+
+            const badge2 = document.createElement('div');
+            badge2.className = 'num-badge jiku';
+            badge2.textContent = jikuArr[1];
+            wrapper.appendChild(badge2);
+        } else {
+            jikuArr.forEach(num => {
+                const badge = document.createElement('div');
+                badge.className = 'num-badge jiku';
+                badge.textContent = num;
+                wrapper.appendChild(badge);
+            });
+        }
+
+        const arrow = document.createElement('div');
+        arrow.className = 'arrow';
+        arrow.textContent = '➔';
+        wrapper.appendChild(arrow);
+
+        hiyoArr.forEach(num => {
+            const badge = document.createElement('div');
+            badge.className = 'num-badge hiyo';
+            if (!isFinal) badge.style.opacity = "0.6"; 
+            badge.textContent = num;
+            wrapper.appendChild(badge);
+        });
+
+        resultOutput.appendChild(wrapper);
+
+        const finalBets = calculateBetCount(hiyoArr.length);
+        const multiLabel = multiCheckbox.checked ? "（マルチ）" : "";
+        betCountOutput.textContent = `購入点数: ${finalBets} 点 ${multiLabel}`;
+    }
+
+    horseCountSelect.addEventListener('change', () => {
+        generateHorseButtons();
+    });
+    ticketTypeSelect.addEventListener('change', () => {
+        updateDrawCountSelect();
+        updateRuleUI();
+    });
+    drawCountSelect.addEventListener('change', checkReady);
+    multiCheckbox.addEventListener('change', checkReady);
+
+    initHorseCountSelect();
+    generateHorseButtons();
+</script>
+
+</body>
+</html>
